@@ -42,9 +42,10 @@ function draw(index) {
   svg.innerHTML = ""; const frame = data.frames[index];
   for (const [x, y, r] of data.islands) el("circle", {cx: x * scale, cy: 720 - y * scale, r: r * scale, fill: "#6b8f4e"});
   frame.ships.forEach((ship, shipIdx) => {
-    const trail = data.frames.slice(Math.max(0, index - 60), index + 1).map(f => f.ships[shipIdx])
-      .filter(s => s[0]).map(s => `${s[1] * scale},${720 - s[2] * scale}`).join(" ");
-    el("polyline", {points: trail, fill: "none", stroke: "#4f7799", "stroke-width": 1});
+    const trail = data.frames.slice(Math.max(0, index - 60), index + 1).map(f => f.ships[shipIdx]).filter(s => s[0]);
+    const respawn = trail.findLastIndex((s, i) => i > 0 && Math.hypot(s[1] - trail[i - 1][1], s[2] - trail[i - 1][2]) > 200);
+    const points = trail.slice(Math.max(respawn, 0)).map(s => `${s[1] * scale},${720 - s[2] * scale}`).join(" ");
+    el("polyline", {points: points, fill: "none", stroke: "#4f7799", "stroke-width": 1});
     if (!ship[0]) return;
     const [_, x, y, heading, speed, length, gx, gy, roles, controller] = ship;
     const size = Math.max(5, length * scale * 1.5), px = x * scale, py = 720 - y * scale;

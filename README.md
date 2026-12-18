@@ -64,7 +64,40 @@ observed for the whole window with the closest approach to another vessel, and v
 
 ## Results
 
-RESULTS_PLACEHOLDER
+Fixed-seed benchmark (`python -m seaflow.evaluate`): 16 worlds × 24 ships in 8 × 8 km, up to 4 islands, half of
+all spawns on a collision course, 2 hours per world (768 ship-hours), reward weights fixed at 1. The policy was
+trained for 600 PPO updates (29M transitions, 52 min on 4 CPU cores). Rates are per ship-hour; "contacts" sums
+collisions, groundings and leaving the map; "violated" is the fraction of a ship's encounters in which it broke its
+own COLREGs role.
+
+**Self-play, every ship runs the same controller**
+
+| controller | collisions | groundings | off map | contacts | goals | violated |
+|---|---|---|---|---|---|---|
+| straight to goal | 3.09 | 0.58 | 0.22 | 3.89 | 4.07 | 0.20 |
+| rule-based COLREGs | 0.70 | 0.30 | 0.48 | 1.48 | 0.47 | 0.36 |
+| policy, greedy | 0.55 | 0.25 | 0.06 | 0.86 | 0.32 | 0.33 |
+| policy, sampled | 0.62 | 0.22 | 0.07 | 0.92 | 0.49 | 0.33 |
+
+**One ship per world runs the controller among rule-based ships** (128 ship-hours for that ship)
+
+| controller | collisions | contacts | goals | violated |
+|---|---|---|---|---|
+| straight to goal | 1.34 | 2.13 | 4.53 | 0.27 |
+| rule-based COLREGs | 0.70 | 1.48 | 0.49 | 0.36 |
+| policy, greedy | 0.58 | 1.03 | 0.19 | 0.33 |
+| policy, sampled | 0.66 | 1.09 | 0.36 | 0.33 |
+
+Reading:
+
+- With sampled actions the policy reaches goals as often as the rule-based baseline and has 38% fewer contacts,
+  mostly because it rarely leaves the map or grounds. Its collision rate is 11% lower, about two standard errors at
+  this sample size, so treat that part as weak evidence.
+- Among rule-based ships it is still safer but reaches fewer goals: it has learned caution more than navigation.
+- COLREGs compliance is about the same as the baseline (a third of encounters breached). Both are far from
+  acceptable; at this density most breaches come from multi-ship conflicts.
+- Straight-to-goal shows what the density does: almost 4 contacts per ship-hour without avoidance.
+- The AIS replay benchmark ran only on one synthetic scenario (see Limitations), so it is not reported.
 
 ## What went wrong on the way
 
