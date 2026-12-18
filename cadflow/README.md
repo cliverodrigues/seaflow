@@ -59,7 +59,24 @@ export_step(best["ops"], "output.step", voxel_size_mm=pixels_per_voxel * mm_per_
 
 ## Results
 
-RESULTS_PLACEHOLDER
+| Features | Bounding-box baseline IoU | Greedy IoU | Best-of-32 (drawing match) IoU | Oracle best-of-32 IoU | Solved (IoU ≥ 0.9), selected | Ops used / target |
+|---|---|---|---|---|---|---|
+| 0 | 0.926 | 0.916 | 0.924 | 0.925 | 0.65 | 1.0 / 1.0 |
+| 1 | 0.809 | 0.833 | 0.839 | 0.844 | 0.45 | 1.0 / 2.2 |
+| 2 | 0.699 | 0.726 | 0.735 | 0.750 | 0.05 | 1.2 / 3.4 |
+| 3 | 0.570 | 0.623 | 0.655 | 0.684 | 0.00 | 1.4 / 5.0 |
+| 4 | 0.467 | 0.512 | 0.528 | 0.538 | 0.00 | 1.3 / 6.1 |
+| 5 | 0.464 | 0.511 | 0.527 | 0.546 | 0.00 | 1.2 / 7.2 |
+| 6 | 0.437 | 0.439 | 0.463 | 0.492 | 0.00 | 1.3 / 8.5 |
+
+Run: 1,000 behavior-cloning updates plus 100 PPO updates (about 1M transitions in total), about 66 minutes on 4 CPU
+cores; 20 held-out parts per row. "Bounding-box baseline" is one box filling the part's bounding box.
+
+**Reading:** the policy beats the bounding-box baseline by only 0.02–0.05 IoU. PPO collapsed to a local optimum:
+place about one well-fitted box, then stop (1.2 ops against 3–8.5 in the targets). Reward-weighted RL at this
+scale learns "get most of the volume early" faster than it learns features. Drawing-match selection recovers part
+of the gap to the oracle, so the verifier works. Likely fixes: ΔIoU computed per feature region, a lower or
+annealed op cost, DAgger-style relabelling during behavior cloning, and far more compute.
 
 ## Limits and what it would take to compete on CADGenBench
 
