@@ -34,6 +34,7 @@
 #define SPEED_ACTION_SLOWER 0
 #define SPEED_ACTION_HOLD 1
 #define SPEED_ACTION_FASTER 2
+#define COURSE_LEVEL_COUNT RUDDER_LEVEL_COUNT
 #define ACTION_COUNT (RUDDER_LEVEL_COUNT * SPEED_ACTION_COUNT)
 #define RUDDER_LEVEL_CENTER 3
 
@@ -532,6 +533,16 @@ static float boundary_avoidance_heading(const SeaBatch *batch, const Ship *ship,
     return leaving && !goal_close ? center_heading_rad : desired_heading_rad;
 }
 
+// policy actions are autopilot course offsets from the goal bearing (positive = port), mapped onto rudder levels
+static int policy_course_action(const Ship *ship, int action) {
+    static const float course_offsets_deg[COURSE_LEVEL_COUNT] = {-90.0f, -45.0f, -20.0f, 0.0f, 20.0f, 45.0f, 90.0f};
+    int course_level = action / SPEED_ACTION_COUNT;
+    int speed_action = action % SPEED_ACTION_COUNT;
+    float goal_bearing_rad = atan2f(ship->goal_y_m - ship->y_m, ship->goal_x_m - ship->x_m);
+    float desired_heading_rad = goal_bearing_rad + course_offsets_deg[course_level] * DEG_TO_RAD;
+    return rudder_level_for_heading(ship, desired_heading_rad) * SPEED_ACTION_COUNT + speed_action;
+}
+
 // rule-based COLREGs baseline: give way to starboard until passed, stand on while risk lasts, turn hard in extremis
 static int rule_based_action(const SeaBatch *batch, const SeaEnv *env, Ship *ship, int ship_idx) {
     float desired_heading_rad = atan2f(ship->goal_y_m - ship->y_m, ship->goal_x_m - ship->x_m);
@@ -587,6 +598,7 @@ static void apply_actions(SeaBatch *batch, SeaEnv *env, const int32_t *env_actio
             continue;
         }
         int action = env_actions[ship_idx];
+        action = ship->controller == CONTROLLER_POLICY ? policy_course_action(ship, action) : action;
         action = ship->controller == CONTROLLER_RULE_BASED ? rule_based_action(batch, env, ship, ship_idx) : action;
         action = ship->controller == CONTROLLER_STRAIGHT ? straight_action(env, ship_idx) : action;
         int rudder_level = action / SPEED_ACTION_COUNT;
