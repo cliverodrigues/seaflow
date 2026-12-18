@@ -117,6 +117,7 @@ def parse_args(argv=None):
     parser.add_argument("--adv-filter-threshold-scale", type=float, default=0.01)
     parser.add_argument("--reward-conditioning", type=int, default=1)
     parser.add_argument("--torch-threads", type=int, default=4)
+    parser.add_argument("--init-checkpoint", help="policy.pt to continue from, for curriculum stages")
     args = parser.parse_args(argv)
     positive = (args.env_count, args.ships_per_env, args.rollout_steps, args.total_updates, args.minibatch_size)
     if min(positive) <= 0:
@@ -147,6 +148,8 @@ def main(argv=None):
     )
     env.reset()
     policy = SeaPolicy()
+    if args.init_checkpoint:
+        policy.load_state_dict(torch.load(args.init_checkpoint, map_location="cpu", weights_only=False)["policy"])
     optimizer = torch.optim.Adam(policy.parameters(), lr=args.learning_rate)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=args.total_updates)
     filter_state = {}
